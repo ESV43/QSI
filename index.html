@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efe6">
+  <title>Quizchella 2.0 | QSI, IISER TVM</title>
+  <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="warmup.js"></script>
+</head>
+<body id="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main">
+    <section class="hero">
+      <div id="hills" aria-hidden="true">
+        <img alt="" src="assets/vithura.webp" fetchpriority="high">
+        <svg class="sun-clue" viewBox="0 0 90 140" fill="none">
+          <path d="M12 38C15 1 80 1 78 38C76 65 39 61 42 93"
+                stroke="currentColor" stroke-width="14" stroke-linecap="round" pathLength="1"/>
+          <circle cx="42" cy="121" r="9" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="poster">
+        <div class="society">
+          <img src="assets/qsi.jpg" alt="QSI" width="120" height="44">
+          <p class="location">Quizzing Society of<br>IISER Thiruvananthapuram</p>
+        </div>
+        <h1 aria-label="Quizchella 2.0">
+          <span class="word-grid" aria-hidden="true"><span>Q</span><span>u</span><span>i</span><span>z</span></span><span aria-hidden="true">chella</span>
+          <sup aria-hidden="true">2.0</sup>
+        </h1>
+        <p>QSI’s biannual quiz fest. From written prelims to pounce and bounce in the finals, every round counts.</p>
+        <div class="actions">
+          <a class="button" href="#schedule">Quiz schedule ↓</a>
+          <a href="#leaderboard">View standings</a>
+        </div>
+      </div>
+      <aside class="warmup" aria-label="Practice quiz" hidden>
+        <div class="row">
+          <strong>Warm-up round</strong>
+          <span id="progress"></span>
+        </div>
+        <div id="question-strip" role="group" aria-label="Choose a warm-up question"></div>
+        <div id="round-frame">
+          <div id="round">
+            <div id="lake" role="img" aria-label="Aerial view of Kankaria Lake with a straight causeway leading to a central island"></div>
+            <h3 id="question" tabindex="-1"></h3>
+            <p id="answer" role="status" hidden></p>
+          </div>
+        </div>
+        <div class="answer-line">
+          <button id="reveal" aria-expanded="false" aria-controls="answer">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M12 2v3M4 5l2 2m14-2-2 2"/>
+              <path d="M5 16a7 7 0 0 1 14 0Z" fill="#e85d35"/>
+              <rect x="2" y="16" width="20" height="5" rx="2"/>
+            </svg>
+            <span id="reveal-label">Reveal answer</span>
+          </button>
+          <button id="advance">Next →</button>
+        </div>
+      </aside>
+    </section>
+    <div class="desk">
+      <section id="schedule">
+        <h2>Schedule</h2>
+        <p id="event-count"></p>
+        <div id="events" aria-live="polite"></div>
+        <a id="register-link" class="button" hidden></a>
+      </section>
+      <section id="leaderboard">
+        <div class="row">
+          <h2>Leaderboard</h2>
+          <span id="verification"></span>
+        </div>
+        <p>Individual points, even in teams. Bragging rights only.</p>
+        <div id="podium" aria-label="Top ranks"></div>
+        <input id="leaderboard-search" type="search" aria-label="Find a participant" placeholder="Search by name or batch">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Name</th>
+                <th scope="col" class="batch-column">Batch</th>
+                <th scope="col">Quizzes</th>
+                <th scope="col">Points</th>
+              </tr>
+            </thead>
+            <tbody id="standings"></tbody>
+          </table>
+        </div>
+        <small id="updated"></small>
+      </section>
+    </div>
+    <section id="gallery">
+      <div class="row">
+        <h2>Fest gallery</h2>
+        <a id="archive-link" hidden></a>
+      </div>
+      <div id="gallery-grid"></div>
+    </section>
+    <section id="instagram">
+      <div class="row">
+        <h2>QSI on Instagram</h2>
+        <a href="https://www.instagram.com/qsi_iisertvm/" target="_blank" rel="noopener noreferrer">@qsi_iisertvm ↗</a>
+      </div>
+      <div id="posts"></div>
+      <p id="feed-note">See quiz posters and campus photos on QSI’s Instagram profile.</p>
+    </section>
+  </main>
+  <footer>Quizzing Society of IISER Thiruvananthapuram <a href="#home">Back to top ↑</a></footer>
+  <dialog id="lightbox" aria-label="Event photo">
+    <button id="lightbox-close">Close ×</button>
+    <img id="lightbox-image" alt="">
+    <p id="lightbox-caption"></p>
+  </dialog>
+</body>
+</html>
