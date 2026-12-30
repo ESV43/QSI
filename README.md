@@ -13,6 +13,10 @@ A static QSI festival site backed by a Google Form, Google Sheets and a spreadsh
 7. Deploy Apps Script as a **web app**, executing as the owner and accessible to anyone, so the public website can read its JSON. The endpoint deliberately publishes only event details, names, batches, points, gallery URLs and the two public links. Never expose the spreadsheet or form-response sheet publicly. Review the endpoint's output yourself before sharing it. Apps Script deployment and Google account policies can affect availability.
 8. Put the resulting web app URL in `config.js` as `apiUrl`. Push the files to GitHub and enable GitHub Pages for the repository. Redeploy the Apps Script web app after backend code changes. The site polls the endpoint every 60 seconds by default; updates are not guaranteed to be instantaneous.
 
+## Admin dashboard
+
+After updating the bound script, run `setupQuizchella` and reload the sheet. The **Admin Dashboard** tab shows first, second and third place, all finalists, setters and volunteers for each scheduled quiz. Participants are shown with their batch and register number for private admin review. This is a generated summary. Make corrections in `Results` or `Participants`, not in the dashboard. It refreshes after form submissions and direct edits to the schedule, participants, attendance or results. For formula changes, script changes, structural changes, or if a refresh fails, use **Quizchella → Refresh admin dashboard**. The first result row per participant and quiz is used and duplicate result rows are flagged. Finalists include participants with a top-three placement. Verification remains a single status for the whole leaderboard, managed with **Quizchella → Approve leaderboard**. Keep the spreadsheet private.
+
 ## Everyday operation
 
 - Participants submit the form once for each quiz. Repeated submissions with the same register number and quiz ID create only one attendance record. Register numbers are trimmed and made uppercase for matching; internal spelling differences are not automatically corrected. Each unique person and quiz gets one record, including admins.
@@ -25,7 +29,7 @@ A static QSI festival site backed by a Google Form, Google Sheets and a spreadsh
 
 ## Before using for a real fest
 
-Test with a separate spreadsheet and form: submit the same person twice for one quiz, submit for two quizzes on one day, enter tied results and a team result, change a rule, approve, then edit a result and check that the verification label returns. Check identity mismatches and cancelled quizzes. The audit tab records edits but not previous cell values, and Google Sheets version history is the recovery source. This starter does not provide a complete audit trail, automated duplicate-result warnings, a form-choice sync, or protection against impersonation in the form. Establish who reviews responses and use Google Sheets version history and backups for corrections. Host a separate spreadsheet and deployment for each edition to preserve historical results.
+Test with a separate spreadsheet and form: submit the same person twice for one quiz, submit for two quizzes on one day, enter tied results and a team result, change a rule, approve, then edit a result and check that the verification label returns. Check identity mismatches and cancelled quizzes. The audit tab records edits but not previous cell values, and Google Sheets version history is the recovery source. This starter does not provide a complete audit trail, automated duplicate-result warnings, automatic recovery of failed form submissions, or protection against impersonation in the form. Establish who reviews responses and use Google Sheets version history and backups for corrections. Host a separate spreadsheet and deployment for each edition to preserve historical results.
 
 ## Local preview
 

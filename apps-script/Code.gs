@@ -28,6 +28,7 @@ function setupQuizchella() {
   const triggers = ScriptApp.getProjectTriggers();
   if (!triggers.some(t => t.getHandlerFunction() === 'onFormResponse')) ScriptApp.newTrigger('onFormResponse').forSpreadsheet(ss).onFormSubmit().create();
   if (!triggers.some(t => t.getHandlerFunction() === 'onDataEdit')) ScriptApp.newTrigger('onDataEdit').forSpreadsheet(ss).onEdit().create();
+  refreshAdminDashboard();
 }
 function rows_(name) {
   const book = SpreadsheetApp.getActive() ||
@@ -128,6 +129,7 @@ function onFormResponse(e) {
     if (!attended) {
       ss.getSheetByName('Attendance').appendRow([register,quizId,new Date(),'form']);
       markUnverified_();
+      try { refreshAdminDashboard(); } catch (error) { console.error('Dashboard refresh failed: ' + error.message); }
     }
   } finally { lock.releaseLock(); }
 }
@@ -137,6 +139,9 @@ function onDataEdit(e) {
   if (!['Schedule','Participants','Attendance','Results','Rules'].includes(sheet) || e.range.getRow() === 1) return;
   markUnverified_();
   SpreadsheetApp.getActive().getSheetByName('Audit').appendRow([new Date(),Session.getActiveUser().getEmail() || 'unavailable',sheet,e.range.getA1Notation(),'edited']);
+  if (['Schedule','Participants','Attendance','Results','Rules'].includes(sheet)) {
+    try { refreshAdminDashboard(); } catch (error) { console.error('Dashboard refresh failed: ' + error.message); }
+  }
   if (sheet === 'Schedule') {
     try { syncQuizDropdown(); } catch (error) { console.error('Quiz dropdown sync failed: ' + error.message); }
   }
@@ -145,13 +150,72 @@ function approveLeaderboard() {
   const email = Session.getActiveUser().getEmail().toLowerCase();
   if (!email || !rows_('Admins').some(a => String(a.email).trim().toLowerCase() === email)) throw new Error('Your account is not listed in Admins, or Google did not provide your email.');
   SpreadsheetApp.getActive().getSheetByName('Verification').getRange(2,1,1,3).setValues([['VERIFIED',email,new Date()]]);
+  try { refreshAdminDashboard(); } catch (error) { console.error('Dashboard refresh failed: ' + error.message); }
 }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Quizchella')
     .addItem('Set up result and volunteering questions', 'addResultDropdown')
     .addItem('Sync quiz dropdown', 'syncQuizDropdown')
+    .addItem('Refresh admin dashboard', 'refreshAdminDashboard')
     .addItem('Approve leaderboard', 'approveLeaderboard')
     .addToUi();
+}
+// Summary only. Results and Participants remain the editable source records.
+function buildDashboard_(schedule, participants, results) {
+  const people = new Map();
+  participants.forEach(p => { const id = norm_(p.registerNumber); if (id && !people.has(id)) people.set(id, p); });
+  const lines = [['QUIZCHELLA 2.0 — ADMIN DASHBOARD', '', '', ''],
+    ['Read-only summary. Correct entries in Results or Participants, then refresh.', '', '', ''],
+    ['Finalists include top-three finishers. Multiple names can share a placement.', '', '', ''],
+    ['Quiz', 'Category', 'Participants (batch · register number)', 'Count']];
+  const headers = [1];
+  schedule.forEach(quiz => {
+    const quizId = String(quiz.quizId || '').trim();
+    if (!quizId) return;
+    const all = results.filter(r => String(r.quizId || '').trim() === quizId);
+    const seen = new Set();
+    const unique = all.filter(r => { const id = norm_(r.registerNumber); if (seen.has(id)) return false; seen.add(id); return true; });
+    const categories = [
+      ['1st place', r => Number(r.placement) === 1],
+      ['2nd place', r => Number(r.placement) === 2],
+      ['3rd place', r => Number(r.placement) === 3],
+      ['All finalists', r => truth_(r.finalist) || [1, 2, 3].includes(Number(r.placement))],
+      ['Setters', r => truth_(r.setter)],
+      ['Volunteers', r => truth_(r.volunteer)]
+    ];
+    headers.push(lines.length + 1);
+    lines.push(["'" + String(quiz.name || quizId) + ' (' + quizId + ')', '', '', '']);
+    categories.forEach(([label, predicate]) => {
+      const matches = unique.filter(predicate);
+      const names = matches.map(r => {
+        const id = norm_(r.registerNumber), p = people.get(id);
+        return p ? String(p.name || '(missing name)') + ' (' + String(p.batch || 'batch missing') + ' · ' + id + ')' : 'Unknown participant (' + (id || 'missing register number') + ')';
+      });
+      // A leading apostrophe prevents a participant name being evaluated as a formula.
+      lines.push(['', label, names.length ? "'" + names.join('\n') : '—', matches.length]);
+    });
+    const duplicates = all.length - unique.length;
+    if (duplicates) lines.push(['', 'Check duplicate result rows', duplicates + ' duplicate row(s) ignored in this summary and scoring.', duplicates]);
+  });
+  if (!schedule.some(q => String(q.quizId || '').trim())) lines.push(['Add quizzes to Schedule to populate this dashboard.', '', '', '']);
+  return {lines, headers};
+}
+function refreshAdminDashboard() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName('Admin Dashboard');
+  if (!sheet) sheet = ss.insertSheet('Admin Dashboard');
+  const {lines, headers} = buildDashboard_(rows_('Schedule'), rows_('Participants'), rows_('Results'));
+  const verification = rows_('Verification')[0] || {};
+  lines[2][2] = 'Leaderboard: ' + (verification.status === 'VERIFIED' ? 'VERIFIED' : 'TO BE VERIFIED');
+  // This tab is generated. Store corrections in the source sheets.
+  sheet.clear();
+  sheet.getRange(1, 1, lines.length, 4).setValues(lines).setWrap(true).setVerticalAlignment('middle');
+  sheet.getRange(1, 1, 1, 4).setBackground('#214339').setFontColor('#ffffff').setFontWeight('bold').setFontSize(16);
+  sheet.getRange(4, 1, 1, 4).setBackground('#e8e5d9').setFontColor('#182920').setFontWeight('bold');
+  headers.slice(1).forEach(row => sheet.getRange(row, 1, 1, 4).setBackground('#d4e4d4').setFontColor('#182920').setFontWeight('bold'));
+  sheet.setFrozenRows(4);
+  sheet.setColumnWidth(1, 240); sheet.setColumnWidth(2, 180); sheet.setColumnWidth(3, 440); sheet.setColumnWidth(4, 70);
+  sheet.autoResizeRows(1, lines.length);
 }
 function doGet() {
   const schedule = rows_('Schedule'), participants = rows_('Participants'), attendance = rows_('Attendance'), results = rows_('Results'), rules = rows_('Rules');
